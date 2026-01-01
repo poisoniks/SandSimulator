@@ -79,7 +79,7 @@ namespace SandSimulator
                 if (color != 0)
                 {
                     int belowIndex = i + GridWidth;
-                    if (belowIndex > GridPixelCount) 
+                    if (belowIndex >= GridPixelCount) 
                     {
                         continue;
                     }
