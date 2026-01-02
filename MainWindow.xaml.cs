@@ -85,7 +85,7 @@ namespace SandSimulator
         {
             _writeableBitmap.Lock();
             uint* pBackBuffer = (uint*)_writeableBitmap.BackBuffer;
-            for (int i = 0; i < GridPixelCount; i++)
+            for (int i = GridPixelCount; i >= 0; i--)
             {
                 uint color = pBackBuffer[i];
                 if (color != 0)
