@@ -24,6 +24,11 @@ namespace SandSimulator
         private int _brushSize = 10;
         private uint _mouseColor = 0xFFFFFF00;
 
+        private readonly Queue<double> _frameHistory = new Queue<double>();
+        private const int MaxGraphPoints = 200;
+        private const double GraphScale = 10.0;
+        private double _maxRecordedTime = 0;
+
         private readonly RandomEx _rand = new RandomEx();
 
         public MainWindow()
@@ -54,9 +59,16 @@ namespace SandSimulator
 
         private void OnRendering(object sender, EventArgs e)
         {
+            long start = Stopwatch.GetTimestamp();
+
             UpdatePixels();
 
-            UpdateStats();
+            long end = Stopwatch.GetTimestamp();
+
+            double currentFrameMs = (double)(end - start) * 1000.0 / Stopwatch.Frequency;
+
+            UpdateGraph(currentFrameMs);
+            UpdateStats(currentFrameMs);
         }
 
         private void UpdatePixels()
@@ -186,19 +198,54 @@ namespace SandSimulator
             y = (int)(mousePos.Y * yScale);
         }
 
-        private void UpdateStats()
+        private void UpdateGraph(double currentMs)
+        {
+            _frameHistory.Enqueue(currentMs);
+            if (_frameHistory.Count > MaxGraphPoints)
+            {
+                _frameHistory.Dequeue();
+            }
+
+            if (currentMs > _maxRecordedTime) _maxRecordedTime = currentMs;
+            else _maxRecordedTime *= 0.99;
+
+            var points = new PointCollection();
+            int x = 0;
+            int stepX = (int)(ActualWidth / MaxGraphPoints);
+            if (stepX < 1) stepX = 1;
+
+            double baseHeight = ActualHeight;
+
+            foreach (var ms in _frameHistory)
+            {
+                double height = ms * GraphScale;
+                double y = baseHeight - height;
+
+                points.Add(new Point(x, y));
+                x += stepX;
+            }
+
+            PerfGraph.Points = points;
+
+            if (currentMs > 16.6)
+                PerfGraph.Stroke = Brushes.Red;
+            else
+                PerfGraph.Stroke = Brushes.LimeGreen;
+        }
+
+        private void UpdateStats(double currentMs = 0)
         {
             _frameCount++;
             double elapsed = _timer.Elapsed.TotalSeconds;
 
-            // Update stats once per second
             if (elapsed - _lastFrameTime >= 1.0)
             {
                 double fps = _frameCount / (elapsed - _lastFrameTime);
-                long memory = GC.GetTotalMemory(false) / 1024 / 1024; // Convert to MB
+                long memory = GC.GetTotalMemory(false) / 1024 / 1024;
 
                 StatsText.Text = $"Grid: {GridWidth}x{GridHeight}\n" +
                                  $"FPS: {fps:F1}\n" +
+                                 $"Sim Time: {currentMs:F2} ms (Max: {_maxRecordedTime:F1} ms)\n" +
                                  $"Memory: {memory} MB";
 
                 _frameCount = 0;

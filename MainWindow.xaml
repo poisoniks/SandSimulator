@@ -17,5 +17,12 @@
                    FontFamily="Consolas" 
                    FontSize="14" 
                    IsHitTestVisible="False"/>
+        
+        <Polyline x:Name="PerfGraph"
+              Stroke="LimeGreen"
+              StrokeThickness="2"
+              Opacity="0.8"
+              IsHitTestVisible="False"
+              VerticalAlignment="Bottom"/>
     </Grid>
 </Window>
