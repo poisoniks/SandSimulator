@@ -21,7 +21,7 @@ namespace SandSimulator
 
         private int _mouseX = 0;
         private int _mouseY = 0;
-        private int _brushSize = 10;
+        private int _brushSize = 30;
         private uint _mouseColor = 0xFFFFFF00;
 
         private readonly Queue<double> _frameHistory = new Queue<double>();
@@ -85,52 +85,116 @@ namespace SandSimulator
         {
             _writeableBitmap.Lock();
             uint* pBackBuffer = (uint*)_writeableBitmap.BackBuffer;
-            for (int i = GridPixelCount; i >= 0; i--)
+
+            // Start from GridHeight - 2. 
+            // The bottom-most row (GridHeight-1) cannot fall, so we skip it.
+            for (int y = GridHeight - 2; y >= 0; y--)
             {
-                uint color = pBackBuffer[i];
-                if (color != 0)
+                int rowOffset = y * GridWidth;
+                int belowRowOffset = rowOffset + GridWidth;
+                int maxX = GridWidth - 1;
+
+                // Alternate loop direction based on frame count
+                if (_frameCount % 2 == 0)
                 {
-                    int belowIndex = i + GridWidth;
-                    if (belowIndex >= GridPixelCount) 
+                    // --- Left to Right Scan ---
+                    for (int x = 0; x < GridWidth; x++)
                     {
-                        continue;
-                    }
+                        int i = rowOffset + x;
+                        uint color = pBackBuffer[i];
 
-                    if (pBackBuffer[belowIndex] == 0)
-                    {
-                        pBackBuffer[belowIndex] = color;
-                        pBackBuffer[i] = 0;
-                        continue;
-                    }
+                        if (color == 0) continue;
 
-                    if (_rand.NextBoolean())
-                    {
-                        if ((i % GridWidth) > 0) // Not on left edge
+                        int belowIndex = belowRowOffset + x;
+                        int belowRightIndex = belowIndex + 1;
+                        int belowLeftIndex = belowIndex - 1;
+
+                        if (pBackBuffer[belowIndex] == 0)
                         {
-                            int belowLeftIndex = belowIndex - 1;
-                            if (pBackBuffer[belowLeftIndex] == 0)
-                            {
-                                pBackBuffer[belowLeftIndex] = color;
-                                pBackBuffer[i] = 0;
-                                continue;
-                            }
+                            pBackBuffer[belowIndex] = color;
+                            pBackBuffer[i] = 0;
+                            continue;
                         }
-                    }
-                    else
-                    {
-                        if ((i % GridWidth) < (GridWidth - 1)) // Not on right edge
+
+                        bool leftAvailable = x > 0 && pBackBuffer[belowLeftIndex] == 0;
+                        bool rightAvailable = x < maxX && pBackBuffer[belowRightIndex] == 0;
+
+                        if (leftAvailable && rightAvailable)
                         {
-                            int belowRightIndex = belowIndex + 1;
-                            if (pBackBuffer[belowRightIndex] == 0)
+                            if (_rand.NextBoolean())
                             {
                                 pBackBuffer[belowRightIndex] = color;
                                 pBackBuffer[i] = 0;
-                                continue;
                             }
+                            else
+                            {
+                                pBackBuffer[belowLeftIndex] = color;
+                                pBackBuffer[i] = 0;
+                            }
+                        }
+                        else if (rightAvailable)
+                        {
+                            pBackBuffer[belowRightIndex] = color;
+                            pBackBuffer[i] = 0;
+                        }
+                        else if (leftAvailable)
+                        {
+                            pBackBuffer[belowLeftIndex] = color;
+                            pBackBuffer[i] = 0;
+                        }
+                    }
+                }
+                else
+                {
+                    // --- Right to Left Scan ---
+                    for (int x = maxX; x >= 0; x--)
+                    {
+                        int i = rowOffset + x;
+                        uint color = pBackBuffer[i];
+
+                        if (color == 0) continue;
+
+                        int belowIndex = belowRowOffset + x;
+                        int belowRightIndex = belowIndex + 1;
+                        int belowLeftIndex = belowIndex - 1;
+
+                        if (pBackBuffer[belowIndex] == 0)
+                        {
+                            pBackBuffer[belowIndex] = color;
+                            pBackBuffer[i] = 0;
+                            continue;
+                        }
+
+                        bool leftAvailable = x > 0 && pBackBuffer[belowLeftIndex] == 0;
+                        bool rightAvailable = x < maxX && pBackBuffer[belowRightIndex] == 0;
+
+                        if (leftAvailable && rightAvailable)
+                        {
+                            if (_rand.NextBoolean())
+                            {
+                                pBackBuffer[belowLeftIndex] = color;
+                                pBackBuffer[i] = 0;
+                            }
+                            else
+                            {
+                                pBackBuffer[belowRightIndex] = color;
+                                pBackBuffer[i] = 0;
+                            }
+                        }
+                        else if (leftAvailable)
+                        {
+                            pBackBuffer[belowLeftIndex] = color;
+                            pBackBuffer[i] = 0;
+                        }
+                        else if (rightAvailable)
+                        {
+                            pBackBuffer[belowRightIndex] = color;
+                            pBackBuffer[i] = 0;
                         }
                     }
                 }
             }
+
             _writeableBitmap.AddDirtyRect(new Int32Rect(0, 0, GridWidth, GridHeight));
             _writeableBitmap.Unlock();
         }
