@@ -54,11 +54,6 @@ namespace SandSimulator
 
         private void OnRendering(object sender, EventArgs e)
         {
-            if (_isDrawing)
-            {
-                DrawPixelBlock(_mouseX, _mouseY, _brushSize, _mouseColor);
-            }
-
             UpdatePixels();
 
             UpdateStats();
@@ -66,6 +61,11 @@ namespace SandSimulator
 
         private void UpdatePixels()
         {
+            if (_isDrawing)
+            {
+                DrawPixelBlock(_mouseX, _mouseY, _brushSize, _mouseColor);
+            }
+
             SandSimulation();
         }
 
@@ -146,16 +146,11 @@ namespace SandSimulator
 
         private void DisplayImage_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            Point mousePos = e.GetPosition(DisplayImage);
-
-            MapToBitmapCoordinates(mousePos, out int x, out int y);
+            MapToBitmapCoordinates(e.GetPosition(DisplayImage), out int x, out int y);
 
             _mouseX = x;
             _mouseY = y;
-            _mouseColor = 0xFFFFFF00;
             _isDrawing = true;
-
-            DrawPixelBlock(x, y, _brushSize, _mouseColor);
 
             DisplayImage.CaptureMouse();
         }
@@ -169,16 +164,10 @@ namespace SandSimulator
 
         private void DisplayImage_MouseMove(object sender, MouseEventArgs e)
         {
-            Point mousePos = e.GetPosition(DisplayImage);
-            MapToBitmapCoordinates(mousePos, out int x, out int y);
+            MapToBitmapCoordinates(e.GetPosition(DisplayImage), out int x, out int y);
 
             _mouseX = x;
             _mouseY = y;
-
-            if (_isDrawing)
-            {
-                DrawPixelBlock(_mouseX, _mouseY, _brushSize, _mouseColor);
-            }
         }
 
         private void DisplayImage_MouseLeave(object sender, MouseEventArgs e)
